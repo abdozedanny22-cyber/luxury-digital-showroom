@@ -35,11 +35,12 @@ export async function onRequest({request,env}){
   if(path==="catalog"&&method==="GET"){
    const [cats,items,settings]=await Promise.all([
     DB.prepare("SELECT id,name_ar AS name,name_en AS en,slug AS id_slug FROM categories WHERE is_active=1 ORDER BY sort_order,name_ar").all(),
-    DB.prepare("SELECT p.id,p.name_ar AS name,p.name_en AS nameEn,p.description_ar AS description,p.description_en AS descriptionEn,COALESCE(p.price_usd,p.price) AS price_usd,p.price_syp,COALESCE(p.price_usd,p.price) AS price,p.currency,p.stock,p.is_featured AS featured,p.category_id AS category,p.sort_order, (SELECT image_url FROM product_images i WHERE i.product_id=p.id ORDER BY i.sort_order LIMIT 1) AS image FROM products p WHERE p.is_active=1 ORDER BY p.is_featured DESC,p.sort_order,p.created_at DESC").all(),
+    DB.prepare("SELECT p.id,p.name_ar AS name,p.name_en AS nameEn,p.description_ar AS description,p.description_en AS descriptionEn,COALESCE(p.price_usd,p.price) AS price_usd,p.price_syp,COALESCE(p.price_usd,p.price) AS price,p.currency,p.stock,p.variants_json,p.is_featured AS featured,p.category_id AS category,p.sort_order, (SELECT image_url FROM product_images i WHERE i.product_id=p.id ORDER BY i.sort_order LIMIT 1) AS image FROM products p WHERE p.is_active=1 ORDER BY p.is_featured DESC,p.sort_order,p.created_at DESC").all(),
     DB.prepare("SELECT setting_key,setting_value FROM store_settings").all()
    ]);
    const setting=Object.fromEntries(settings.results.map(x=>[x.setting_key,x.setting_value]));
-   return json({categories:cats.results,products:items.results,settings:setting});
+   const products=items.results.map(p=>{let variants={colors:[],sizes:[]};try{variants=JSON.parse(p.variants_json||"{}")}catch{}return {...p,variants};});
+   return json({categories:cats.results,products,settings:setting});
   }
   if(path==="login"&&method==="POST"){
    const body=await request.json(); const username=String(body.username||"").trim(); const password=String(body.password||"");
@@ -61,7 +62,8 @@ export async function onRequest({request,env}){
   const admin=await adminFor(request,DB); if(!admin)return json({error:"Unauthorized"},401);
   if(path==="admin/products"&&method==="POST"){
    const b=await request.json(); const id=String(b.id||crypto.randomUUID());
-   await DB.prepare("INSERT INTO products(id,category_id,name_ar,name_en,description_ar,description_en,price,price_usd,price_syp,currency,sku,stock,is_featured,is_active,sort_order,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET category_id=excluded.category_id,name_ar=excluded.name_ar,name_en=excluded.name_en,description_ar=excluded.description_ar,description_en=excluded.description_en,price=excluded.price,price_usd=excluded.price_usd,price_syp=excluded.price_syp,currency=excluded.currency,sku=excluded.sku,stock=excluded.stock,is_featured=excluded.is_featured,is_active=excluded.is_active,sort_order=excluded.sort_order,updated_at=CURRENT_TIMESTAMP").bind(id,b.category||null,String(b.name||""),b.nameEn||"",b.description||"",b.descriptionEn||"",b.priceUSD===""||b.priceUSD==null?null:Number(b.priceUSD),b.priceUSD===""||b.priceUSD==null?null:Number(b.priceUSD),b.priceSYP===""||b.priceSYP==null?null:Number(b.priceSYP),"USD",b.sku||"",Number(b.stock||0),b.featured?1:0,b.active===false?0:1,Number(b.sortOrder||0)).run();
+   const variants={colors:Array.isArray(b.colors)?b.colors:[],sizes:Array.isArray(b.sizes)?b.sizes:[]};
+   await DB.prepare("INSERT INTO products(id,category_id,name_ar,name_en,description_ar,description_en,price,price_usd,price_syp,currency,sku,stock,is_featured,is_active,sort_order,variants_json,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET category_id=excluded.category_id,name_ar=excluded.name_ar,name_en=excluded.name_en,description_ar=excluded.description_ar,description_en=excluded.description_en,price=excluded.price,price_usd=excluded.price_usd,price_syp=excluded.price_syp,currency=excluded.currency,sku=excluded.sku,stock=excluded.stock,is_featured=excluded.is_featured,is_active=excluded.is_active,sort_order=excluded.sort_order,variants_json=excluded.variants_json,updated_at=CURRENT_TIMESTAMP").bind(id,b.category||null,String(b.name||""),b.nameEn||"",b.description||"",b.descriptionEn||"",b.priceUSD===""||b.priceUSD==null?null:Number(b.priceUSD),b.priceUSD===""||b.priceUSD==null?null:Number(b.priceUSD),b.priceSYP===""||b.priceSYP==null?null:Number(b.priceSYP),"USD",b.sku||"",Number(b.stock||0),b.featured?1:0,b.active===false?0:1,Number(b.sortOrder||0),JSON.stringify(variants)).run();
    await DB.prepare("DELETE FROM product_images WHERE product_id=?").bind(id).run();
    if(b.image)await DB.prepare("INSERT INTO product_images(id,product_id,image_url,alt_text,sort_order) VALUES(?,?,?,?,0)").bind(crypto.randomUUID(),id,String(b.image),String(b.name||"")).run();
    return json({ok:true,id});
