@@ -18,7 +18,7 @@
 <section class="section wrap"><div class="section-head"><div><div class="eyebrow">CURATED COLLECTION</div><h2 id="gridTitle">مختاراتنا</h2></div><p>مجموعة تتجدد لتجمع بين الذوق الرفيع والتفاصيل التي تصنع الفرق.</p></div><div class="products" id="products"></div></section>
 <section class="section wrap about" id="about"><div class="about-art"><span>BATAK</span></div><div><div class="eyebrow">OUR PHILOSOPHY</div><h2>نؤمن أن الاختيار هو بداية الحكاية.</h2><p>BATAK مساحة عرض رقمية تحتفي بالتفاصيل. نمنح كل منتج مساحة للتعبير عن شخصيته، ونقرّبك من اختياراتك من خلال تجربة بسيطة وراقية وواضحة.</p><p>تصفّح، اكتشف، وعندما تجد ما يشبه ذوقك تواصل معنا مباشرة.</p></div></section>
 <section class="contact" id="contact"><div class="wrap contact-inner"><div><h2>وجدت ما تبحث عنه؟</h2><p>يسعدنا مساعدتك والإجابة عن استفساراتك حول القطع المعروضة.</p></div><a class="wa" id="contactWa" href="#" target="_blank" rel="noopener">تواصل عبر واتساب</a></div></section></main>
-<footer><div class="wrap"><strong style="font:18px 'Playfair Display';color:#c9a96e;letter-spacing:3px">MAISON</strong><span>© <span id="year"></span> BATAK — DIGITAL SHOWROOM</span><span>صُمّم للاكتشاف</span></div></footer>
+<footer><div class="wrap"><strong style="font:18px 'Playfair Display';color:#c9a96e;letter-spacing:3px">BATAK</strong><span>© <span id="year"></span> BATAK — DIGITAL SHOWROOM</span><span>صُمّم للاكتشاف</span></div></footer>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="modal-box"><button class="close" id="close" aria-label="إغلاق">×</button><div class="modal-art"><img id="modalImage" alt="صورة المنتج" style="display:none"><div class="shape" id="modalShape"><span id="modalInitial">B</span></div></div><div class="modal-copy"><div class="eyebrow" id="modalCategory">THE EDIT</div><h2 id="modalName"></h2><div class="dual-price" id="modalPrice"></div><p id="modalDesc"></p><a class="wa" id="modalWa" target="_blank" rel="noopener">اطلب عبر واتساب</a></div></div></div>
 <script>
 const WHATSAPP_NUMBER="000000000000"; // ضع رقم المتجر الدولي بدون علامة +
@@ -45,5 +45,8 @@ $("prev").onclick=()=>{activeIndex=(activeIndex+products.length-1)%products.leng
   renderCategories();renderProducts();
  } catch(e) { renderCategories();renderProducts();updateStage(); }
 }
+let swipeStartX=null;
+$("stageArt").addEventListener("touchstart",e=>{swipeStartX=e.changedTouches[0].clientX},{passive:true});
+$("stageArt").addEventListener("touchend",e=>{if(swipeStartX===null)return;const dx=e.changedTouches[0].clientX-swipeStartX;if(Math.abs(dx)>45){activeIndex=(activeIndex+(dx<0?1:products.length-1))%products.length;updateStage()}swipeStartX=null},{passive:true});
 loadLiveCatalog();
 </script></body></html>
