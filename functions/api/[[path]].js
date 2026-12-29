@@ -35,7 +35,7 @@ export async function onRequest({request,env}){
   if(path==="catalog"&&method==="GET"){
    const [cats,items,settings]=await Promise.all([
     DB.prepare("SELECT id,name_ar AS name,name_en AS en,slug AS id_slug FROM categories WHERE is_active=1 ORDER BY sort_order,name_ar").all(),
-    DB.prepare("SELECT p.id,p.name_ar AS name,p.name_en AS nameEn,p.description_ar AS description,p.description_en AS descriptionEn,p.price_usd,p.price_syp,p.price_usd AS price,p.currency,p.stock,p.is_featured AS featured,p.category_id AS category,p.sort_order, (SELECT image_url FROM product_images i WHERE i.product_id=p.id ORDER BY i.sort_order LIMIT 1) AS image FROM products p WHERE p.is_active=1 ORDER BY p.is_featured DESC,p.sort_order,p.created_at DESC").all(),
+    DB.prepare("SELECT p.id,p.name_ar AS name,p.name_en AS nameEn,p.description_ar AS description,p.description_en AS descriptionEn,COALESCE(p.price_usd,p.price) AS price_usd,p.price_syp,COALESCE(p.price_usd,p.price) AS price,p.currency,p.stock,p.is_featured AS featured,p.category_id AS category,p.sort_order, (SELECT image_url FROM product_images i WHERE i.product_id=p.id ORDER BY i.sort_order LIMIT 1) AS image FROM products p WHERE p.is_active=1 ORDER BY p.is_featured DESC,p.sort_order,p.created_at DESC").all(),
     DB.prepare("SELECT setting_key,setting_value FROM store_settings").all()
    ]);
    const setting=Object.fromEntries(settings.results.map(x=>[x.setting_key,x.setting_value]));
